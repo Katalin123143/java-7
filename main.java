@@ -29,20 +29,13 @@ public class Main7 {
     }
 }
 
-// ===================================================================================
 // ЗАВДАННЯ 1 — ВАРІАНТ 10
-// Два окремі потоки керують рухом: «Юридична особа» — до випадкової точки лівої верхньої
-// чверті області, «Фізична особа» — до випадкової точки правої нижньої чверті.
-// Якщо об'єкт одразу з'явився в своїй чверті або досяг цілі — він залишається нерухомим.
-// ===================================================================================
-
-/** Об'єкт симуляції завдання 1. */
 class Person {
-    final String kind;          // вид об'єкта
+    final String kind;         
     final Color color;
-    double x, y;                // поточні координати
-    final double tx, ty;        // цільова точка
-    boolean moving;             // чи рухається об'єкт
+    double x, y;               
+    final double tx, ty;      
+    boolean moving;            
 
     Person(String kind, Color color, double x, double y, double tx, double ty, boolean moving) {
         this.kind = kind;
@@ -55,12 +48,11 @@ class Person {
     }
 }
 
-/** Базовий потік руху до цільової точки в межах чверті області. */
 abstract class QuarterThread extends Thread {
-    static final double V = 110;          // швидкість, пікселів за секунду
-    static final int W = 640, H = 420;    // розміри області симуляції
+    static final double V = 110;          
+    static final int W = 640, H = 420;    
 
-    private final List<Person> shared;    // спільна колекція (захищена synchronized)
+    private final List<Person> shared;    
     private final String kind;
     private volatile boolean running = true;
 
@@ -73,16 +65,15 @@ abstract class QuarterThread extends Thread {
         Rectangle2D q = quarter();
         synchronized (shared) {
             for (int i = 0; i < count; i++) {
-                double x = rnd.nextDouble() * W, y = rnd.nextDouble() * H;     // випадкова поява
-                double tx = q.getX() + rnd.nextDouble() * q.getWidth();         // ціль у чверті
+                double x = rnd.nextDouble() * W, y = rnd.nextDouble() * H;    
+                double tx = q.getX() + rnd.nextDouble() * q.getWidth();        
                 double ty = q.getY() + rnd.nextDouble() * q.getHeight();
-                boolean moving = !q.contains(x, y);                              // у чверті — нерухомий
+                boolean moving = !q.contains(x, y);                            
                 shared.add(new Person(kind, color, x, y, tx, ty, moving));
             }
         }
     }
 
-    /** Чверть області, у межах якої обирається цільова точка. */
     abstract Rectangle2D quarter();
 
     void stopWork() {
@@ -107,7 +98,7 @@ abstract class QuarterThread extends Thread {
                     if (!p.kind.equals(kind) || !p.moving) continue;
                     double dx = p.tx - p.x, dy = p.ty - p.y;
                     double dist = Math.hypot(dx, dy), step = V * dt;
-                    if (dist <= step) {          // досягнуто цілі — зупинка
+                    if (dist <= step) {          
                         p.x = p.tx;
                         p.y = p.ty;
                         p.moving = false;
@@ -121,7 +112,6 @@ abstract class QuarterThread extends Thread {
     }
 }
 
-/** Потік 1: юридичні особи — ліва верхня чверть [0,0, w/2 × h/2]. */
 class LegalEntityThread extends QuarterThread {
     static final String KIND = "Юридична особа";
 
@@ -133,7 +123,6 @@ class LegalEntityThread extends QuarterThread {
     Rectangle2D quarter() { return new Rectangle2D.Double(0, 0, W / 2.0, H / 2.0); }
 }
 
-/** Потік 2: фізичні особи — права нижня чверть [w/2,h/2, w/2 × h/2]. */
 class IndividualThread extends QuarterThread {
     static final String KIND = "Фізична особа";
 
@@ -150,7 +139,6 @@ class Task1Frame extends JFrame {
     private QuarterThread[] threads;
     final JButton restart = new JButton("Запустити спочатку");
 
-    /** Панель малювання; paintComponent виконується лише в потоці подій (EDT). */
     private final JPanel canvas = new JPanel() {
         @Override
         protected void paintComponent(Graphics g0) {
@@ -165,13 +153,13 @@ class Task1Frame extends JFrame {
             g.setColor(Color.GRAY);
             g.drawString("Ціль юридичних осіб", 8, 16);
             g.drawString("Ціль фізичних осіб", w / 2 + 8, h - 8);
-            synchronized (people) {                      // потокобезпечний доступ до колекції
+            synchronized (people) {                    
                 for (Person p : people) {
                     int x = (int) Math.round(p.x), y = (int) Math.round(p.y);
                     g.setColor(p.color);
                     if (p.kind.equals(LegalEntityThread.KIND)) g.fillRect(x - 7, y - 7, 14, 14);
                     else g.fillOval(x - 7, y - 7, 14, 14);
-                    g.setColor(p.moving ? Color.BLACK : Color.RED);   // нерухомі — червона рамка
+                    g.setColor(p.moving ? Color.BLACK : Color.RED);  
                     if (p.kind.equals(LegalEntityThread.KIND)) g.drawRect(x - 7, y - 7, 14, 14);
                     else g.drawOval(x - 7, y - 7, 14, 14);
                 }
@@ -193,7 +181,7 @@ class Task1Frame extends JFrame {
         add(canvas, BorderLayout.CENTER);
 
         restart.addActionListener(e -> start());
-        new javax.swing.Timer(30, e -> canvas.repaint()).start();   // перемальовування в EDT
+        new javax.swing.Timer(30, e -> canvas.repaint()).start();
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosed(WindowEvent e) { stopThreads(); }
@@ -207,7 +195,6 @@ class Task1Frame extends JFrame {
         if (threads != null) for (QuarterThread t : threads) t.stopWork();
     }
 
-    /** Створює нові об'єкти та запускає два потоки. */
     void start() {
         stopThreads();
         people = new ArrayList<>();
@@ -216,20 +203,15 @@ class Task1Frame extends JFrame {
     }
 }
 
-// ===================================================================================
 // ЗАВДАННЯ 2 — ВАРІАНТ 2
-// Абстрактний клас BaseAI (потік), спільна колекція об'єктів, потоки WorkerBeeAI та DroneAI,
-// візуалізація в EDT, пауза/продовження через wait()/notifyAll(), зміна пріоритетів.
-// ===================================================================================
 
-/** Базовий клас комахи (як і в лабораторній №3 — суперклас з методом Show()). */
 class Insect {
     final String kind;
-    double x, y;                 // поточні координати
-    final double homeX, homeY;   // точка появи (для бджіл-робітників)
-    boolean toCorner = true;     // бджола: летить у кут (true) чи назад (false)
-    double angle;                // трутень: напрямок руху
-    long nextTurn;               // трутень: момент наступної зміни напрямку
+    double x, y;                 
+    final double homeX, homeY;   
+    boolean toCorner = true;     
+    double angle;                
+    long nextTurn;              
 
     Insect(String kind, double x, double y) {
         this.kind = kind;
@@ -244,32 +226,28 @@ class Insect {
     }
 }
 
-/** Абстрактний потік-«інтелект»: працює зі спільною колекцією, підтримує паузу та продовження. */
 abstract class BaseAI extends Thread {
     static final int W = 640, H = 420;
 
-    protected final List<Insect> shared;   // спільна колекція (доступ — під synchronized)
+    protected final List<Insect> shared;   
     private final String kind;
-    private final Object lock = new Object();   // монітор для wait()/notifyAll()
-    private boolean paused = false;             // керуючий прапорець (змінюється під lock)
+    private final Object lock = new Object();
+    private boolean paused = false;            
     private volatile boolean running = true;
 
     BaseAI(String name, String kind, List<Insect> shared) {
         super(name);
-        setPriority(Thread.NORM_PRIORITY);   // потік успадковує пріоритет EDT, тому задаємо явно
+        setPriority(Thread.NORM_PRIORITY);   
         this.kind = kind;
         this.shared = shared;
     }
 
-    /** Алгоритм переміщення одного об'єкта за час dt секунд. */
     protected abstract void move(Insect i, double dt);
 
-    /** Призупинення потоку (потік чекатиме на wait()). */
     void pauseWork() {
         synchronized (lock) { paused = true; }
     }
 
-    /** Відновлення потоку (notifyAll()). */
     void resumeWork() {
         synchronized (lock) {
             paused = false;
@@ -294,8 +272,8 @@ abstract class BaseAI extends Thread {
             try {
                 synchronized (lock) {
                     while (paused && running) {
-                        lock.wait();                     // очікування, доки не буде notifyAll()
-                        last = System.nanoTime();        // пауза не повинна впливати на dt
+                        lock.wait();                    
+                        last = System.nanoTime();       
                     }
                 }
                 Thread.sleep(25);
@@ -314,7 +292,6 @@ abstract class BaseAI extends Thread {
     }
 }
 
-/** Бджоли-робітники: по прямій у кут (0,0), потім назад у точку появи, і так по колу. */
 class WorkerBeeAI extends BaseAI {
     static final String KIND = "Бджола-робітник";
     static final double V = 100;
@@ -329,7 +306,7 @@ class WorkerBeeAI extends BaseAI {
         if (dist <= step) {
             i.x = tx;
             i.y = ty;
-            i.toCorner = !i.toCorner;       // досягли кута або дому — розвертаємось
+            i.toCorner = !i.toCorner;      
         } else {
             i.x += dx / dist * step;
             i.y += dy / dist * step;
@@ -337,11 +314,10 @@ class WorkerBeeAI extends BaseAI {
     }
 }
 
-/** Трутні: хаотичний рух, випадкова зміна кута кожні N секунд, відбивання від меж. */
 class DroneAI extends BaseAI {
     static final String KIND = "Трутень";
     static final double V = 70;
-    static final double N = 1.5;        // інтервал зміни напрямку, с
+    static final double N = 1.5;       
     private final Random rnd = new Random();
 
     DroneAI(List<Insect> shared) { super("Трутні", KIND, shared); }
@@ -374,7 +350,6 @@ class Task2Frame extends JFrame {
     final JComboBox<String>[] priorityBoxes = (JComboBox<String>[]) new JComboBox[2];
     private final JLabel[] stateLabels = new JLabel[2];
 
-    /** Візуалізація — лише в потоці подій (EDT). */
     private final JPanel canvas = new JPanel() {
         @Override
         protected void paintComponent(Graphics g0) {
@@ -382,10 +357,10 @@ class Task2Frame extends JFrame {
             Graphics2D g = (Graphics2D) g0;
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setColor(new Color(120, 70, 20));
-            g.fillOval(-18, -18, 36, 36);                      // кут (0,0) — вулик
+            g.fillOval(-18, -18, 36, 36);                      
             g.setColor(Color.GRAY);
             g.drawString("вулик", 22, 14);
-            synchronized (insects) {                            // потокобезпечний доступ до колекції
+            synchronized (insects) {                            
                 for (Insect i : insects) {
                     int x = (int) Math.round(i.x), y = (int) Math.round(i.y);
                     if (i.kind.equals(WorkerBeeAI.KIND)) {
@@ -420,7 +395,6 @@ class Task2Frame extends JFrame {
         canvas.setPreferredSize(new Dimension(BaseAI.W, BaseAI.H));
         canvas.setBackground(new Color(250, 255, 235));
 
-        // панель керування: окремі рядки для кожного виду потоків
         JPanel control = new JPanel(new GridLayout(2, 1, 0, 4));
         for (int n = 0; n < 2; n++) {
             final int idx = n;
@@ -463,7 +437,6 @@ class Task2Frame extends JFrame {
         add(canvas, BorderLayout.CENTER);
         add(control, BorderLayout.SOUTH);
 
-        // перемальовування та оновлення стану потоків — у потоці подій
         new javax.swing.Timer(30, e -> {
             canvas.repaint();
             for (int n = 0; n < 2; n++) {
